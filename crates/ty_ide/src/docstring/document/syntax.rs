@@ -50,6 +50,23 @@ pub(in crate::docstring) fn starts_with_markdown_list_item(line: &str) -> bool {
         && matches!(bytes.get(digits + 1), Some(b' ' | b'\t'))
 }
 
+/// Returns whether `text` consists of a complete Markdown code span.
+pub(in crate::docstring) fn is_markdown_code_span(text: &str) -> bool {
+    let delimiter_len = text.bytes().take_while(|byte| *byte == b'`').count();
+    let closing_delimiter_len = text.bytes().rev().take_while(|byte| *byte == b'`').count();
+    if delimiter_len == 0
+        || delimiter_len != closing_delimiter_len
+        || delimiter_len > text.len() / 2
+    {
+        return false;
+    }
+
+    let contents = &text[delimiter_len..text.len() - delimiter_len];
+    !contents
+        .split(|character| character != '`')
+        .any(|run| run.len() == delimiter_len)
+}
+
 /// Returns the end of an indented Markdown or reStructuredText container block.
 pub(super) fn container_block_end(lines: &[ParsedLine<'_>], index: usize) -> Option<usize> {
     let marker = lines.get(index)?;
